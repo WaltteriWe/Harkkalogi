@@ -57,11 +57,13 @@ function ReportEditor() {
   };
 
   const handleSaveDraft = async () => {
+    if (isReadOnly) return;
     await saveDraft();
     showNotification("info", "Luonnos tallennettu onnistuneesti.");
   };
 
   const handleSubmit = async () => {
+    if (isReadOnly) return;
     const res = await submitReport();
     if (res.success) {
       showNotification(
@@ -74,6 +76,7 @@ function ReportEditor() {
   };
 
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    if (isReadOnly) return;
     const files = e.target.files;
     if (files && files.length > 0) {
       const file = files[0];
@@ -84,14 +87,15 @@ function ReportEditor() {
     }
   };
 
-  const isApproved = report.status === "approved";
-  const isSubmitted = report.status === "submitted";
-  const isReadOnly = isApproved || isSubmitted;
-
   // Precondition Guard: Check if Plan is approved
   const isPlanApproved =
     activeInternship?.plan?.status === "approved" ||
     activeInternship?.isPlanApproved;
+  const isLocked = !isPlanApproved;
+
+  const isApproved = report.status === "approved";
+  const isSubmitted = report.status === "submitted";
+  const isReadOnly = isApproved || isSubmitted || isLocked;
 
   // Section collapsible state
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({
@@ -131,43 +135,26 @@ function ReportEditor() {
   const reflectionsSummary = `${wordCount} / 300 sanaa · ${report.goalReflections?.length || 0} oppimistavoitetta`;
   const attachmentsSummary = `${report.attachments?.length || 0} liitetiedostoa`;
 
-  if (!isPlanApproved) {
-    return (
-      <div className="flex flex-col gap-6">
-        <ProcessPageHeader
-          title="Harjoitteluraportti ja työtodistus"
-          status="draft"
-          subtitle="Vaihe 2 / 3 · Harjoittelun raportointi"
-        />
-        <LockedNoticeCard
-          title="Lomake on lukittu"
-          badge="Odottaa suunnitelmaa"
-          message="Harjoitteluraportti avautuu täytettäväksi vasta, kun ohjaava opettaja on hyväksynyt harjoittelusuunnitelmasi."
-          currentStepHref="/planning"
-          currentStepLabel="Siirry harjoittelusuunnitelmaan"
-        />
-      </div>
-    );
-  }
-
   return (
     <>
       {/* Header section */}
       <ProcessPageHeader
         title={report.title || "Harjoitteluraportti ja työtodistus"}
-        status={report.status}
+        status={isLocked ? "draft" : report.status}
         subtitle={
-          isApproved
-            ? `Hyväksytty ${report.approvedAt || "aikaisemmin"}`
-            : isSubmitted
-              ? `Lähetetty ${report.submittedAt || "äskettäin"} · Odottaa opettajan tarkistusta`
-              : saveStatus === "saving"
-                ? "Tallennetaan luonnosta..."
-                : saveStatus === "unsaved"
-                  ? "Tallentamattomia muutoksia..."
-                  : saveStatus === "error"
-                    ? "Tallennus epäonnistui · tallennettu paikallisesti"
-                    : `Luonnos tallennettu automaattisesti · viimeksi tallennettu ${lastSavedAt || report.lastSavedAt || "äskettäin"}`
+          isLocked
+            ? "Vaihe 2 / 3 · Harjoittelun raportointi (lukittu)"
+            : isApproved
+              ? `Hyväksytty ${report.approvedAt || "aikaisemmin"}`
+              : isSubmitted
+                ? `Lähetetty ${report.submittedAt || "äskettäin"} · Odottaa opettajan tarkistusta`
+                : saveStatus === "saving"
+                  ? "Tallennetaan luonnosta..."
+                  : saveStatus === "unsaved"
+                    ? "Tallentamattomia muutoksia..."
+                    : saveStatus === "error"
+                      ? "Tallennus epäonnistui · tallennettu paikallisesti"
+                      : `Luonnos tallennettu automaattisesti · viimeksi tallennettu ${lastSavedAt || report.lastSavedAt || "äskettäin"}`
         }
       />
 
@@ -186,14 +173,26 @@ function ReportEditor() {
         </div>
       )}
 
-      {/* Step status banner (feedback or review) */}
-      <StepStatusBanner
-        step="report"
-        status={report.status}
-        submittedAt={report.submittedAt}
-        feedback={report.teacherFeedback}
-        feedbackAuthor="Mikko Laine"
-      />
+      {/* Locked notice or step status banner */}
+      {isLocked ? (
+        <LockedNoticeCard
+          title="Lomake on lukittu"
+          badge="Esikatselutila"
+          message="Harjoitteluraportti avautuu täytettäväksi vasta, kun ohjaava opettaja on hyväksynyt harjoittelusuunnitelmasi."
+          timelineHref="/"
+          timelineLabel="Katso aikajana yleisnäkymässä"
+          currentStepHref="/planning"
+          currentStepLabel="Siirry harjoittelusuunnitelmaan"
+        />
+      ) : (
+        <StepStatusBanner
+          step="report"
+          status={report.status}
+          submittedAt={report.submittedAt}
+          feedback={report.teacherFeedback}
+          feedbackAuthor="Mikko Laine"
+        />
+      )}
 
       {/* Main 2-column content layout */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_21rem]">
@@ -430,13 +429,24 @@ function ReportEditor() {
                     />
                   </label>
                 )}
+
+                {isLocked && report.attachments.length === 0 && (
+                  <div className="rounded-control border border-dashed border-border px-4 py-2.5 text-sm text-ink-muted opacity-70">
+                    + Lisää työtodistus tai liite (lukittu)
+                  </div>
+                )}
               </div>
             </CollapsiblePlanSection>
           </section>
 
           {/* Action buttons */}
           {!isApproved && (
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {isLocked && (
+                <span className="text-xs text-ink-muted mr-auto">
+                  Lomake on lukittu · Aukeaa suunnitelman hyväksynnän jälkeen
+                </span>
+              )}
               <button
                 type="button"
                 onClick={handleSaveDraft}
