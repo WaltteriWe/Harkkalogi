@@ -34,10 +34,14 @@ export default function MessagesHeader({
           type="button"
           onClick={onOpenCompose}
           disabled={!canSendMessage}
-          className={`btn-primary flex items-center justify-center gap-2 text-sm ${
+          className={`btn-primary flex items-center justify-center gap-2 text-sm cursor-pointer ${
             !canSendMessage ? "opacity-50 cursor-not-allowed" : ""
           }`}
-          title={!canSendMessage ? "Supervisor not assigned" : "Start a new conversation"}
+          title={
+            !canSendMessage
+              ? "Supervisor not assigned"
+              : "Start a new conversation"
+          }
         >
           <svg
             className="size-4"

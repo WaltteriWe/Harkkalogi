@@ -89,7 +89,9 @@ export default function OpenMessageArea({
       setTimeout(() => setReplySuccess(false), 3000);
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Failed to send reply. Please try again.";
+        err instanceof Error
+          ? err.message
+          : "Failed to send reply. Please try again.";
       setReplyError(msg);
     }
   };
@@ -163,7 +165,9 @@ export default function OpenMessageArea({
                         >
                           <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
                         </svg>
-                        <span className="truncate max-w-[200px]">{att.name}</span>
+                        <span className="truncate max-w-[200px]">
+                          {att.name}
+                        </span>
                         {att.size && <span className="meta">({att.size})</span>}
                       </div>
                     ))}
@@ -206,7 +210,10 @@ export default function OpenMessageArea({
                 className="border-t border-border pt-4 flex flex-col gap-3 mt-auto"
               >
                 <div className="flex items-center justify-between">
-                  <label htmlFor="reply-input-inline" className="field-label mb-0">
+                  <label
+                    htmlFor="reply-input-inline"
+                    className="field-label mb-0"
+                  >
                     Reply to thread
                   </label>
                   <button
@@ -216,14 +223,16 @@ export default function OpenMessageArea({
                       setReplyText("");
                       setReplyError(null);
                     }}
-                    className="text-xs text-ink-muted hover:text-ink font-medium"
+                    className="text-xs text-ink-muted hover:text-ink font-medium cursor-pointer"
                   >
                     Cancel
                   </button>
                 </div>
 
                 {replyError && (
-                  <p className="text-xs font-semibold text-danger">{replyError}</p>
+                  <p className="text-xs font-semibold text-danger">
+                    {replyError}
+                  </p>
                 )}
 
                 <textarea
@@ -267,7 +276,7 @@ export default function OpenMessageArea({
                   <button
                     type="button"
                     onClick={handleOpenReply}
-                    className="btn-primary flex items-center gap-2"
+                    className="btn-primary flex items-center gap-2 cursor-pointer"
                   >
                     <svg
                       className="size-4"
@@ -304,7 +313,10 @@ export default function OpenMessageArea({
             <div className="absolute bottom-0 inset-x-0 rounded-b-card border-t border-border bg-surface/98 backdrop-blur p-4 sm:p-5 shadow-2xl z-10">
               <form onSubmit={handleSendReply} className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
-                  <label htmlFor="reply-input-overlay" className="field-label mb-0">
+                  <label
+                    htmlFor="reply-input-overlay"
+                    className="field-label mb-0"
+                  >
                     Reply to thread
                   </label>
                   <button
@@ -322,7 +334,9 @@ export default function OpenMessageArea({
                 </div>
 
                 {replyError && (
-                  <p className="text-xs font-semibold text-danger">{replyError}</p>
+                  <p className="text-xs font-semibold text-danger">
+                    {replyError}
+                  </p>
                 )}
 
                 <textarea
