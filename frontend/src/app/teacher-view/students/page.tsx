@@ -493,13 +493,13 @@ export default function MyStudentsPage() {
                           </span>
                         </label>
                       ) : (
-                        <span className="text-xs text-ink-muted/50">—</span>
+                        <span className="text-xl text-ink-muted/50">—</span>
                       )}
                     </td>
 
                     {/* Centered Actions */}
                     <td className="text-center">
-                      <div className="flex items-center justify-center gap-3 text-xs font-semibold">
+                      <div className="flex items-center justify-center gap-3 text-xl font-semibold cursor-pointer">
                         <Link
                           href={`/teacher-view?internshipId=${student.internshipId}`}
                           className="text-brand hover:text-brand-hover hover:underline"
