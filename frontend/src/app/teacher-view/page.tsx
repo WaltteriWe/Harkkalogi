@@ -347,7 +347,7 @@ function TeacherReviewQueueContent() {
                 <th className="w-1/4">Student</th>
                 <th className="w-28">Status</th>
                 <th className="w-32">Credits in OMA</th>
-                <th className="w-40 text-center">Actions</th>
+                <th className="w-40">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -411,18 +411,22 @@ function TeacherReviewQueueContent() {
                       )}
                     </td>
 
-                    <td className="text-center">
-                      <div className="flex items-center justify-center gap-3 text-xs font-semibold">
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleOpenReview(item)}
-                          className="text-brand hover:text-brand-hover hover:underline"
+                          className={`${
+                            item.status === "needs_review"
+                              ? "btn-primary"
+                              : "btn-secondary"
+                          } text-xs px-3.5 py-2 whitespace-nowrap`}
                         >
                           Review report →
                         </button>
                         <Link
                           href={`/guidance-evaluation?internshipId=${item.internshipId}`}
-                          className="text-ink-muted hover:text-ink hover:underline"
+                          className="btn-secondary text-xs px-3.5 py-2 whitespace-nowrap"
                         >
                           Evaluation
                         </Link>

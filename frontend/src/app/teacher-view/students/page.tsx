@@ -417,7 +417,7 @@ export default function MyStudentsPage() {
                 <th className="w-1/3">Student</th>
                 <th className="w-28">Status</th>
                 <th className="w-32">Credits in OMA</th>
-                <th className="w-44 text-center">Actions</th>
+                <th className="w-44">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -497,25 +497,29 @@ export default function MyStudentsPage() {
                       )}
                     </td>
 
-                    {/* Centered Actions */}
-                    <td className="text-center">
-                      <div className="flex items-center justify-center gap-3 text-xl font-semibold cursor-pointer">
+                    {/* Actions */}
+                    <td className="whitespace-nowrap">
+                      <div className="flex items-center gap-2">
                         <Link
                           href={`/teacher-view?internshipId=${student.internshipId}`}
-                          className="text-brand hover:text-brand-hover hover:underline"
+                          className={`${
+                            student.reportStatus === "needs_review"
+                              ? "btn-primary"
+                              : "btn-secondary"
+                          } text-xs px-3.5 py-2 whitespace-nowrap`}
                         >
                           Review
                         </Link>
                         <Link
                           href={`/guidance-evaluation?internshipId=${student.internshipId}`}
-                          className="text-ink-muted hover:text-ink hover:underline"
+                          className="btn-secondary text-xs px-3.5 py-2 whitespace-nowrap"
                           title="View guidance evaluation"
                         >
                           Evaluation
                         </Link>
                         <Link
                           href="/messages"
-                          className="text-ink-muted hover:text-ink hover:underline"
+                          className="btn-secondary text-xs px-3.5 py-2 whitespace-nowrap"
                         >
                           Message
                         </Link>
