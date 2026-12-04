@@ -77,7 +77,13 @@ export default function SubmissionsStack({
             </span>
           </div>
           <span className="meta text-xs">
-            {plans.length === 1 ? "Combined period (30 op)" : "2 periods (2 × 15 op)"}
+            {plans.length === 0
+              ? ""
+              : plans.length === 1
+                ? plans[0].id === "plan-combined" || plans[0].subtitle?.includes("30 op")
+                  ? "Combined period (30 op)"
+                  : "1 period (15 op)"
+                : "2 periods (2 × 15 op)"}
           </span>
         </div>
 

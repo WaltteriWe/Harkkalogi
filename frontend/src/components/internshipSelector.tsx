@@ -15,11 +15,16 @@ export default function InternshipSelector() {
   } = useInternship();
 
   // If student hasn't submitted/confirmed their plan yet, do not display premature period switcher
-  if (!isPlanSubmitted) {
+  if (!isPlanSubmitted || internships.length === 0) {
     return null;
   }
 
-  if (scope === "combined" || internships.length <= 1) {
+  const isCombined =
+    scope === "combined" ||
+    (internships.length === 1 &&
+      (internships[0].scope === "combined" || internships[0].credits === 30));
+
+  if (isCombined) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-3 sm:px-4">
         <div className="flex items-center gap-2.5">
@@ -50,7 +55,9 @@ export default function InternshipSelector() {
       <div
         role="tablist"
         aria-label="Harjoittelujaksot"
-        className="grid grid-cols-2 gap-2 sm:gap-3"
+        className={`grid gap-2 sm:gap-3 ${
+          internships.length === 1 ? "grid-cols-1" : "grid-cols-2"
+        }`}
       >
         {internships.map((internship) => {
           const isActive = internship.id === activeInternshipId;
