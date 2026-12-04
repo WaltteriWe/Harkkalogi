@@ -26,7 +26,6 @@ function ReportEditor() {
     updateGoalReflection,
     addAttachment,
     removeAttachment,
-    saveDraft,
     submitReport,
     saveStatus,
     lastSavedAt,
@@ -54,12 +53,6 @@ function ReportEditor() {
     setTimeout(() => {
       setNotification(null);
     }, 4500);
-  };
-
-  const handleSaveDraft = async () => {
-    if (isReadOnly) return;
-    await saveDraft();
-    showNotification("info", "Luonnos tallennettu onnistuneesti.");
   };
 
   const handleSubmit = async () => {
@@ -447,14 +440,6 @@ function ReportEditor() {
                   Lomake on lukittu · Aukeaa suunnitelman hyväksynnän jälkeen
                 </span>
               )}
-              <button
-                type="button"
-                onClick={handleSaveDraft}
-                className="btn-secondary"
-                disabled={isReadOnly}
-              >
-                Tallenna luonnos
-              </button>
               <button
                 type="button"
                 onClick={handleSubmit}

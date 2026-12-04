@@ -3,6 +3,7 @@
 import React, { type ReactNode } from "react";
 import { ReportProvider } from "../context/ReportContext";
 import { PlanProvider } from "../context/PlanContext";
+import { EvaluationProvider } from "../context/EvaluationContext";
 import { InternshipProvider } from "../context/InternshipContext";
 import { AuthProvider } from "../context/AuthContext";
 
@@ -11,7 +12,9 @@ export default function Providers({ children }: { children: ReactNode }) {
     <AuthProvider>
       <InternshipProvider>
         <ReportProvider>
-          <PlanProvider>{children}</PlanProvider>
+          <PlanProvider>
+            <EvaluationProvider>{children}</EvaluationProvider>
+          </PlanProvider>
         </ReportProvider>
       </InternshipProvider>
     </AuthProvider>

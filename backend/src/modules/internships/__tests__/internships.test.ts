@@ -120,4 +120,39 @@ describe("Internships Endpoints (/api/internships) [E2E HTTP Flow]", () => {
       assert.equal(res.body.error, "Internship not found");
     });
   });
+
+  describe("POST /api/internships/:id/guidance-evaluation", () => {
+    it("returns 403 when a teacher attempts to mutate a student's evaluation", async () => {
+      const res = await server.request.post(
+        `/api/internships/${ainoInternshipId}/guidance-evaluation`,
+        {
+          headers: testUsers.mikko.authHeaders,
+          body: {
+            checklist: ["perehdytys"],
+            ratings: { tyopaikkaohjaus: 4 },
+            status: "DRAFT",
+          },
+        }
+      );
+
+      assert.equal(res.status, 403);
+    });
+
+    it("returns 409 when saving a DRAFT evaluation while report is not yet approved (locked)", async () => {
+      const res = await server.request.post(
+        `/api/internships/${ainoInternshipId}/guidance-evaluation`,
+        {
+          headers: testUsers.aino.authHeaders,
+          body: {
+            checklist: ["perehdytys"],
+            ratings: { tyopaikkaohjaus: 4 },
+            status: "DRAFT",
+          },
+        }
+      );
+
+      // Aino's internship 1 is locked or already submitted depending on seed state; both return 409
+      assert.equal(res.status, 409);
+    });
+  });
 });

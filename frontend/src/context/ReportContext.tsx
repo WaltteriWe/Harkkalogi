@@ -49,7 +49,6 @@ export interface ReportContextType {
   updateGoalReflection: (goalId: string, patch: Partial<GoalReflection>) => void;
   addAttachment: (name: string, size?: string) => void;
   removeAttachment: (id: string) => void;
-  saveDraft: () => Promise<void>;
   submitReport: () => Promise<{ success: boolean; message?: string }>;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
@@ -553,11 +552,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     [updateActiveReport]
   );
 
-  const saveDraft = useCallback(async () => {
-    updateActiveReport({ lastSavedAt: formatCurrentTime() });
-    await flush();
-  }, [updateActiveReport, flush]);
-
   const wordCount = useMemo(
     () => calculateReportWordCount(activeReport.generalSummary || activeReport.tasksAndLearning || "", activeReport.goalReflections),
     [activeReport.generalSummary, activeReport.tasksAndLearning, activeReport.goalReflections]
@@ -613,7 +607,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       updateGoalReflection,
       addAttachment,
       removeAttachment,
-      saveDraft,
       submitReport,
       saveStatus,
       lastSavedAt: lastSavedAt || activeReport.lastSavedAt,
@@ -632,7 +625,6 @@ export function ReportProvider({ children }: { children: ReactNode }) {
       updateGoalReflection,
       addAttachment,
       removeAttachment,
-      saveDraft,
       submitReport,
       saveStatus,
       lastSavedAt,

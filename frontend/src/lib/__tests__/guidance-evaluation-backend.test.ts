@@ -4,6 +4,10 @@ import {
   TYOPAIKKA_OHJAUS_SUBJECTS,
   OPPILAITOS_OHJAUS_SUBJECTS,
 } from "../../app/(shared)/guidance-evaluation/page.js";
+import {
+  buildGuidanceEvaluationPayload,
+  formatSavedTimeFromIso,
+} from "../../context/EvaluationContext.js";
 import { isEvaluationGroupComplete } from "../../components/starRating.js";
 
 describe("guidance-evaluation-backend: payload generation and validation", () => {
@@ -138,5 +142,38 @@ describe("guidance-evaluation-backend: target internship resolution", () => {
 
     const resolvedId = queryId ? parseInt(queryId, 10) : activeBackendId;
     assert.equal(resolvedId, 1);
+  });
+});
+
+describe("guidance-evaluation-backend: EvaluationContext helpers", () => {
+  it("builds draft and submitted payloads with buildGuidanceEvaluationPayload", () => {
+    const draft = buildGuidanceEvaluationPayload(
+      ["perehdytys"],
+      { tyopaikkaohjaus: 4 },
+      "DRAFT"
+    );
+    assert.deepEqual(draft, {
+      checklist: ["perehdytys"],
+      ratings: { tyopaikkaohjaus: 4 },
+      status: "DRAFT",
+    });
+
+    const submitted = buildGuidanceEvaluationPayload(
+      ["perehdytys", "palaute"],
+      { tyopaikkaohjaus: 5 },
+      "SUBMITTED"
+    );
+    assert.equal(submitted.status, "SUBMITTED");
+    assert.deepEqual(submitted.checklist, ["perehdytys", "palaute"]);
+  });
+
+  it("formats valid ISO timestamps to HH:mm and returns null for invalid/empty values", () => {
+    assert.equal(formatSavedTimeFromIso(null), null);
+    assert.equal(formatSavedTimeFromIso(undefined), null);
+    assert.equal(formatSavedTimeFromIso("not-a-date"), null);
+
+    const formatted = formatSavedTimeFromIso("2026-12-04T12:34:00.000Z");
+    assert.ok(formatted !== null);
+    assert.match(formatted, /^\d{2}:\d{2}$/);
   });
 });

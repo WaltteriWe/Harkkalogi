@@ -28,7 +28,6 @@ export default function PlanningPage() {
     addGoal,
     updateGoal,
     removeGoal,
-    saveDraft,
     submitPlan,
     saveStatus,
     lastSavedAt,
@@ -49,11 +48,6 @@ export default function PlanningPage() {
     setTimeout(() => {
       setNotification(null);
     }, 4500);
-  };
-
-  const handleSaveDraft = async () => {
-    await saveDraft();
-    showNotification("info", "Luonnos tallennettu onnistuneesti.");
   };
 
   const handleSubmit = async () => {
@@ -851,13 +845,6 @@ export default function PlanningPage() {
           {/* Action buttons aligned right */}
           {!isReadOnly ? (
             <div className="flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={handleSaveDraft}
-                className="btn-secondary cursor-pointer"
-              >
-                Tallenna luonnos
-              </button>
               <button
                 type="button"
                 onClick={handleSubmit}

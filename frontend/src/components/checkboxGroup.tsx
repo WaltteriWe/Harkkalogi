@@ -1,7 +1,5 @@
 "use client";
 
-import React from "react";
-
 export interface CheckboxItem {
   id: string;
   label: string;
@@ -66,7 +64,9 @@ export function CheckboxGroup({
     <fieldset className={containerClass}>
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
-          <legend className="text-base font-semibold text-ink">{heading}</legend>
+          <legend className="text-base font-semibold text-ink">
+            {heading}
+          </legend>
           {selectedIds.length > 0 && (
             <span className="pill-neutral text-xs tabular font-mono">
               {selectedIds.length} / {items.length} valittu

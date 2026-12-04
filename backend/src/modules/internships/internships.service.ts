@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma.ts";
+import { AppError } from "../../middlewares/error.middleware.ts";
 import { computeInternshipWorkflow, syncWorkflowState } from "./internship-workflow.service.ts";
 
 export class InternshipsService {
@@ -86,17 +87,27 @@ export class InternshipsService {
   ) {
     const isSubmitted = data.status === "SUBMITTED";
 
-    if (isSubmitted) {
-      const internship = await prisma.internship.findUnique({
-        where: { id: internshipId },
-        include: { reports: { include: { reviews: true } }, plan: true },
-      });
-      if (internship) {
-        const wf = computeInternshipWorkflow(internship);
-        if (wf.isEvaluationLocked) {
-          throw new Error("Guidance evaluation is locked until the internship report is approved.");
-        }
-      }
+    const existingEvaluation = await prisma.guidanceEvaluation.findUnique({
+      where: { internshipId },
+    });
+
+    if (existingEvaluation?.status === "SUBMITTED") {
+      throw new AppError("Cannot modify an already submitted guidance evaluation", 409);
+    }
+
+    const internship = await prisma.internship.findUnique({
+      where: { id: internshipId },
+      include: { reports: { include: { reviews: true } }, plan: true },
+    });
+    if (!internship) {
+      throw new AppError("Internship not found", 404);
+    }
+    const wf = computeInternshipWorkflow(internship);
+    if (wf.isEvaluationLocked) {
+      throw new AppError(
+        "Guidance evaluation is locked until the internship report is approved.",
+        409
+      );
     }
 
     const result = await prisma.guidanceEvaluation.upsert({

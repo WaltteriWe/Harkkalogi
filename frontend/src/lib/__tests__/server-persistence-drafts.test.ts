@@ -11,6 +11,11 @@ import {
 } from "../draft-registry";
 import { EMPTY_PLAN, toPlanPayload, type PlanState } from "../../context/PlanContext";
 import {
+  EMPTY_EVALUATION,
+  buildGuidanceEvaluationPayload,
+  type EvaluationState,
+} from "../../context/EvaluationContext";
+import {
   createReportState,
   toReportPayload,
   type ReportState,
@@ -271,6 +276,50 @@ describe("Server-Only Submission Persistence & In-Memory Draft Lifecycle", () =>
       assert.equal(flushedPeriod, "internship-1", "Harjoittelu 1 draft should have flushed before switch");
       assert.equal(isDirty, false);
       assert.equal(currentActiveId, "internship-2");
+    });
+  });
+
+  describe("7. Evaluation Lazy Draft Initialization", () => {
+    it("does not dispatch network writes on mount and debounces first evaluation edit", async () => {
+      const networkCalls: Array<{ method: string; url: string; body: any }> = [];
+      let evalState: EvaluationState = { ...EMPTY_EVALUATION, internshipId: 1 };
+      let isDirty = false;
+      let debounceTimer: NodeJS.Timeout | null = null;
+
+      const onEvaluationEdit = (patch: Partial<EvaluationState>) => {
+        evalState = { ...evalState, ...patch };
+        isDirty = true;
+
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          networkCalls.push({
+            method: "POST",
+            url: `/internships/${evalState.internshipId}/guidance-evaluation`,
+            body: buildGuidanceEvaluationPayload(
+              evalState.checklist,
+              evalState.ratings,
+              "DRAFT"
+            ),
+          });
+          isDirty = false;
+        }, 50);
+      };
+
+      assert.equal(isDirty, false);
+      assert.equal(networkCalls.length, 0);
+
+      onEvaluationEdit({ checklist: ["perehdytys"] });
+      assert.equal(isDirty, true);
+      assert.equal(networkCalls.length, 0);
+
+      await new Promise((resolve) => setTimeout(resolve, 80));
+
+      assert.equal(isDirty, false);
+      assert.equal(networkCalls.length, 1);
+      assert.equal(networkCalls[0].method, "POST");
+      assert.equal(networkCalls[0].url, "/internships/1/guidance-evaluation");
+      assert.equal(networkCalls[0].body.status, "DRAFT");
+      assert.deepEqual(networkCalls[0].body.checklist, ["perehdytys"]);
     });
   });
 });

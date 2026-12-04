@@ -4,10 +4,8 @@ import React, { useState, useMemo, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useReport } from "@/context/ReportContext";
+import { useEvaluation } from "@/context/EvaluationContext";
 import { useInternship } from "@/context/InternshipContext";
-import { apiFetch } from "@/lib/api";
-import { registerDraftFlusher } from "@/lib/draft-registry";
 import LockedNoticeCard from "@/components/lockedNoticeCard";
 import StepStatusBanner from "@/components/stepStatusBanner";
 import SubmissionChecklist from "@/components/submissionChecklist";
@@ -134,18 +132,32 @@ export const TEACHER_SAMPLE_RATINGS: Record<string, number> = {
 
 function GuidanceEvaluationContent() {
   const { user } = useAuth();
-  const { report, reports } = useReport();
   const {
     activeInternship,
     isEvaluationLocked,
-    refreshInternships,
   } = useInternship();
+  const {
+    evaluation,
+    setTargetInternshipId,
+    loadEvaluation,
+    setChecklist,
+    updateRating,
+    submitEvaluation,
+    isLoading,
+    isSubmitting,
+    loadError,
+    saveStatus,
+    lastSavedAt,
+    retryAutoSave,
+  } = useEvaluation();
 
   const searchParams = useSearchParams();
   const queryInternshipId = searchParams.get("internshipId") || searchParams.get("id");
-  const internshipId = queryInternshipId
-    ? parseInt(queryInternshipId, 10)
-    : activeInternship?.backendId || (activeInternship?.id === "internship-2" ? 2 : 1);
+  const parsedQueryId = queryInternshipId ? parseInt(queryInternshipId, 10) : null;
+  const validQueryId = parsedQueryId !== null && !Number.isNaN(parsedQueryId) ? parsedQueryId : null;
+  const internshipId =
+    validQueryId ??
+    (activeInternship?.backendId || (activeInternship?.id === "internship-2" ? 2 : 1));
 
   const isTeacher = user?.role === "teacher" || (user?.role as string) === "TEACHER";
   const leaveHref = isTeacher ? "/teacher-view" : "/";
@@ -154,23 +166,11 @@ function GuidanceEvaluationContent() {
   const isActualReportApproved = Boolean(activeInternship?.isReportApproved);
   const isLocked = isTeacher ? false : isEvaluationLocked ?? !isActualReportApproved;
 
-  // Local state for dynamic checklist items & star evaluations
-  const [selectedCheckboxes, setSelectedCheckboxes] = useState<string[]>([]);
-  const [studentRatings, setStudentRatings] = useState<Record<string, number>>({
-    tyopaikkaohjaus: 0,
-    tehtavat_vastaavuus: 0,
-    tyoyhteiso: 0,
-    oppilaitos_ohjaus: 0,
-    kokonaisarvio: 0,
-  });
+  const selectedCheckboxes = evaluation.checklist;
+  const studentRatings = evaluation.ratings;
+  const evaluationStatus = evaluation.status;
+  const submittedAt = evaluation.submittedAt;
 
-  const [evaluationStatus, setEvaluationStatus] = useState<"DRAFT" | "SUBMITTED">("DRAFT");
-  const [submittedAt, setSubmittedAt] = useState<string | null>(null);
-
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [notification, setNotification] = useState<{
     type: "success" | "error" | "info";
     text: string;
@@ -181,136 +181,29 @@ function GuidanceEvaluationContent() {
     setTimeout(() => setNotification(null), 4500);
   };
 
-  // Fetch guidance evaluation from backend on mount or when internshipId changes
   useEffect(() => {
-    let isMounted = true;
-    setIsLoading(true);
-    setLoadError(null);
-
-    // If activeInternship has pre-seeded evaluation data (e.g. Eetu), initialize with it
-    const evalData = activeInternship?.evaluation;
-    if (evalData) {
-      if (Array.isArray(evalData.checklist)) {
-        setSelectedCheckboxes(evalData.checklist);
-      }
-      if (evalData.ratings && typeof evalData.ratings === "object") {
-        setStudentRatings(evalData.ratings);
-      }
-      const st = (evalData.status || "DRAFT").toUpperCase();
-      setEvaluationStatus(st === "SUBMITTED" ? "SUBMITTED" : "DRAFT");
-      setSubmittedAt(evalData.submittedAt || null);
-    } else {
-      setSelectedCheckboxes([]);
-      setStudentRatings({
-        tyopaikkaohjaus: 0,
-        tehtavat_vastaavuus: 0,
-        tyoyhteiso: 0,
-        oppilaitos_ohjaus: 0,
-        kokonaisarvio: 0,
-      });
-      setEvaluationStatus("DRAFT");
-      setSubmittedAt(null);
-    }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    apiFetch<{ evaluation: any }>(`/internships/${internshipId}/guidance-evaluation`)
-      .then((data) => {
-        if (!isMounted) return;
-        if (data?.evaluation) {
-          if (Array.isArray(data.evaluation.checklist)) {
-            setSelectedCheckboxes(data.evaluation.checklist);
-          }
-          if (data.evaluation.ratings && typeof data.evaluation.ratings === "object") {
-            setStudentRatings((prev) => ({
-              ...prev,
-              ...data.evaluation.ratings,
-            }));
-          }
-          const st = (data.evaluation.status || "DRAFT").toUpperCase();
-          setEvaluationStatus(st === "SUBMITTED" ? "SUBMITTED" : "DRAFT");
-          setSubmittedAt(data.evaluation.submittedAt || null);
-        } else {
-          // If teacher and no data yet, provide sample preview ratings so page is informative
-          if (isTeacher) {
-            setStudentRatings(TEACHER_SAMPLE_RATINGS);
-          }
-          if (!evalData) {
-            setEvaluationStatus("DRAFT");
-            setSubmittedAt(null);
-          }
-        }
-      })
-      .catch((err) => {
-        if (!isMounted) return;
-        if (err?.status === 404) {
-          if (isTeacher) setStudentRatings(TEACHER_SAMPLE_RATINGS);
-          if (!evalData) setEvaluationStatus("DRAFT");
-        } else {
-          if (!evalData) {
-            setLoadError(err instanceof Error ? err.message : "Failed to load evaluation.");
-          }
-        }
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-
+    setTargetInternshipId(validQueryId);
     return () => {
-      isMounted = false;
+      setTargetInternshipId(null);
     };
-  }, [internshipId, isTeacher, activeInternship]);
+  }, [validQueryId, setTargetInternshipId]);
+
+  useEffect(() => {
+    void loadEvaluation(internshipId, isTeacher ? TEACHER_SAMPLE_RATINGS : undefined);
+  }, [internshipId, isTeacher, loadEvaluation]);
 
   const isSubmitted = evaluationStatus === "SUBMITTED";
   const isEffectivelyReadOnly = isTeacher || isLocked || isSubmitted || isLoading;
 
+  const handleChecklistChange = (nextSelected: string[]) => {
+    if (isEffectivelyReadOnly) return;
+    setChecklist(nextSelected);
+  };
+
   const handleRatingChange = (subjectId: string, rating: number) => {
     if (isEffectivelyReadOnly) return;
-    setStudentRatings((prev) => ({
-      ...prev,
-      [subjectId]: rating,
-    }));
+    updateRating(subjectId, rating);
   };
-
-  const handleSaveDraft = async () => {
-    if (isEffectivelyReadOnly || isSaving || isSubmitting) return;
-
-    setIsSaving(true);
-    try {
-      await apiFetch(`/internships/${internshipId}/guidance-evaluation`, {
-        method: "POST",
-        body: JSON.stringify({
-          checklist: selectedCheckboxes,
-          ratings: studentRatings,
-          status: "DRAFT",
-        }),
-      });
-      showNotification("success", "Arviointiluonnos tallennettu onnistuneesti!");
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Luonnoksen tallennus epäonnistui.";
-      showNotification("error", msg);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Register flusher for pre-logout draft sync / persistence
-  useEffect(() => {
-    if (isEffectivelyReadOnly) return;
-    return registerDraftFlusher("guidance-evaluation", async (): Promise<boolean> => {
-      try {
-        await apiFetch(`/internships/${internshipId}/guidance-evaluation`, {
-          method: "POST",
-          body: JSON.stringify({
-            checklist: selectedCheckboxes,
-            ratings: studentRatings,
-            status: "DRAFT",
-          }),
-        });
-        return true;
-      } catch {
-        return false;
-      }
-    });
-  }, [isEffectivelyReadOnly, internshipId, selectedCheckboxes, studentRatings]);
 
   // Checklist completion states
   const isWorkplaceComplete = useMemo(
@@ -321,7 +214,6 @@ function GuidanceEvaluationContent() {
     () => isEvaluationGroupComplete(OPPILAITOS_OHJAUS_SUBJECTS, studentRatings),
     [studentRatings]
   );
-  const isChecklistFilled = selectedCheckboxes.length > 0;
 
   const workplaceRatedCount = TYOPAIKKA_OHJAUS_SUBJECTS.filter(
     (s) => (studentRatings[s.id] ?? 0) > 0
@@ -329,43 +221,20 @@ function GuidanceEvaluationContent() {
   const institutionRatedCount = OPPILAITOS_OHJAUS_SUBJECTS.filter(
     (s) => (studentRatings[s.id] ?? 0) > 0
   ).length;
+  const isChecklistFilled = selectedCheckboxes.length > 0;
 
   const handleSubmit = async () => {
-    if (isEffectivelyReadOnly || isSaving || isSubmitting) return;
+    if (isEffectivelyReadOnly || isSubmitting) return;
 
-    if (!isWorkplaceComplete || !isInstitutionComplete) {
-      showNotification("error", "Arvioi kaikki 5 kohtaa tähdillä ennen lähettämistä.");
-      return;
-    }
+    const res = await submitEvaluation({
+      isWorkplaceComplete,
+      isInstitutionComplete,
+    });
 
-    if (!isChecklistFilled) {
-      showNotification("error", "Valitse vähintään yksi kehityskohde ennen lähettämistä.");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const res = await apiFetch<{ evaluation: any}>(
-        `/internships/${internshipId}/guidance-evaluation`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            checklist: selectedCheckboxes,
-            ratings: studentRatings,
-            status: "SUBMITTED",
-          }),
-        }
-      );
-      setEvaluationStatus("SUBMITTED");
-      setSubmittedAt(res.evaluation?.submittedAt || new Date().toISOString());
+    if (res.success) {
       showNotification("success", "Ohjauksen arviointi lähetetty onnistuneesti!");
-      await refreshInternships();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Arvioinnin lähetys epäonnistui.";
-      showNotification("error", msg);
-    } finally {
-      setIsSubmitting(false);
+    } else {
+      showNotification("error", res.message || "Arvioinnin lähetys epäonnistui.");
     }
   };
 
@@ -391,7 +260,36 @@ function GuidanceEvaluationContent() {
             </span>
           )
         }
-        subtitle="Post-internship evaluation for workplace supervision and academic guidance"
+        subtitle={
+          isTeacher
+            ? "Post-internship evaluation for workplace supervision and academic guidance"
+            : isLocked
+              ? "Vaihe 3 / 3 · Ohjauksen arviointi (lukittu)"
+              : isSubmitted
+                ? `Lähetetty ${
+                    submittedAt ? new Date(submittedAt).toLocaleDateString("fi-FI") : "äskettäin"
+                  } · Arviointi tallennettu`
+                : saveStatus === "saving"
+                  ? "Tallennetaan luonnosta..."
+                  : saveStatus === "unsaved"
+                    ? "Tallentamattomia muutoksia..."
+                    : saveStatus === "error"
+                      ? (
+                          <p className="meta mt-1 text-sm text-danger flex items-center gap-2">
+                            <span>Tallennus epäonnistui · tarkista verkkoyhteys</span>
+                            <button
+                              type="button"
+                              onClick={() => void retryAutoSave()}
+                              className="underline font-medium hover:opacity-80 cursor-pointer"
+                            >
+                              Yritä uudelleen
+                            </button>
+                          </p>
+                        )
+                      : `Luonnos tallennettu automaattisesti · viimeksi tallennettu ${
+                          lastSavedAt || "äskettäin"
+                        }`
+        }
       />
 
       {/* Role and Status Context Banner / Locked Notice Card */}
@@ -474,7 +372,7 @@ function GuidanceEvaluationContent() {
               subject="Merkitse aihealueet, joiden läpikäyntiin tai ohjaukseen toivot kiinnitettävän enemmän huomiota ennen jakson päättymistä tai loppupalautteessa:"
               items={ASIAT_TARKEMMIN_ITEMS}
               selectedIds={selectedCheckboxes}
-              onChange={setSelectedCheckboxes}
+              onChange={handleChecklistChange}
               readOnly={isEffectivelyReadOnly}
               columns={2}
               idPrefix="guidance-checklist"
@@ -542,24 +440,14 @@ function GuidanceEvaluationContent() {
               {!isTeacher && (
                 <div className="flex flex-wrap items-center gap-3">
                   {!isLocked && !isSubmitted ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={handleSaveDraft}
-                        disabled={isSaving || isSubmitting}
-                        className="btn-secondary"
-                      >
-                        {isSaving ? "Tallennetaan..." : "Tallenna luonnos"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isSaving || isSubmitting}
-                        className="btn-primary"
-                      >
-                        {isSubmitting ? "Lähetetään..." : "Vahvista ja lähetä arviointi"}
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      onClick={handleSubmit}
+                      disabled={isSubmitting}
+                      className="btn-primary"
+                    >
+                      {isSubmitting ? "Lähetetään..." : "Vahvista ja lähetä arviointi"}
+                    </button>
                   ) : isSubmitted ? (
                     <span className="pill-success text-xs font-semibold py-1.5 px-3">
                       ✓ Arviointi lähetetty

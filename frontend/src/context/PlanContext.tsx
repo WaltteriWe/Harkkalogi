@@ -126,7 +126,6 @@ export interface PlanContextType {
   addGoal: () => void;
   updateGoal: (id: string, text: string) => void;
   removeGoal: (id: string) => void;
-  saveDraft: () => Promise<void>;
   submitPlan: () => Promise<{ success: boolean; message?: string }>;
   resetPlan: () => void;
   saveStatus: SaveStatus;
@@ -366,12 +365,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     [notifyChange]
   );
 
-  const saveDraft = useCallback(async () => {
-    const time = formatCurrentTime();
-    setPlan((prev) => ({ ...prev, lastSavedAt: time }));
-    await flush();
-  }, [flush]);
-
   const wordCount = useMemo(() => {
     const trimmed = plan.jobDescription.trim();
     if (!trimmed) return 0;
@@ -512,7 +505,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       addGoal,
       updateGoal,
       removeGoal,
-      saveDraft,
       submitPlan,
       resetPlan,
       saveStatus,
@@ -528,7 +520,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       addGoal,
       updateGoal,
       removeGoal,
-      saveDraft,
       submitPlan,
       resetPlan,
       saveStatus,
