@@ -20,6 +20,11 @@ const router = Router();
 router.use(authenticateToken);
 
 router.get("/", (req, res, next) => internshipsController.list(req, res, next));
+router.post(
+  "/",
+  requireRole([Role.STUDENT]),
+  (req, res, next) => internshipsController.createSecond(req, res, next)
+);
 router.get("/:id", (req, res, next) => internshipsController.getById(req, res, next));
 router.patch(
   "/:id/credits",

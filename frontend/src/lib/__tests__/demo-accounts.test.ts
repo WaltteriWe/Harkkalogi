@@ -9,7 +9,7 @@ import {
 
 describe("DemoAccountsCard Configuration & Guards", () => {
   it("defines expected demo accounts with valid email addresses", () => {
-    assert.equal(DEMO_ACCOUNTS.length, 5);
+    assert.equal(DEMO_ACCOUNTS.length, 6);
 
     const sara = DEMO_ACCOUNTS.find((a) => a.email === "sara.niemi@metropolia.fi");
     assert.ok(sara, "Sara Niemi account should exist");
@@ -27,6 +27,10 @@ describe("DemoAccountsCard Configuration & Guards", () => {
     assert.ok(eetu, "Eetu Mäkinen account should exist");
     assert.equal(eetu.name, "Eetu Mäkinen");
     assert.ok(eetu.badge.includes("H2 päättynyt"));
+
+    const liisa = DEMO_ACCOUNTS.find((a) => a.email === "liisa.salonen@metropolia.fi");
+    assert.ok(liisa, "Liisa Salonen account should exist");
+    assert.equal(liisa.name, "Liisa Salonen");
 
     const mikko = DEMO_ACCOUNTS.find((a) => a.email === "mikko.laine@metropolia.fi");
     assert.ok(mikko, "Mikko Laine account should exist");

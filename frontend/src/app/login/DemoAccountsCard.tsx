@@ -41,6 +41,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     subtitle: "eetu.makinen@metropolia.fi · H1 suoritettu, H2 raportti auki",
   },
   {
+    name: "Liisa Salonen",
+    email: "liisa.salonen@metropolia.fi",
+    badge: "H1 (15 op) valmis · Aloita H2",
+    badgeColorClass: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
+    subtitle: "liisa.salonen@metropolia.fi · H1 suoritettu, H2 aloittamatta",
+  },
+  {
     name: "Mikko Laine",
     email: "mikko.laine@metropolia.fi",
     badge: "Valvojaopettaja",

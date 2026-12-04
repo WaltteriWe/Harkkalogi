@@ -23,6 +23,16 @@ export class InternshipsController {
     }
   }
 
+  async createSecond(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const user = (req as any).user;
+      const internship = await internshipsService.createSecondInternship(user.id);
+      res.status(201).json({ internship });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getById(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       const id = parseInt(String(req.params.id), 10);

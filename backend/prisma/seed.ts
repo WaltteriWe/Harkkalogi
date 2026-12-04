@@ -55,6 +55,13 @@ async function main() {
       passwordHash,
     },
     {
+      email: "liisa.salonen@metropolia.fi",
+      name: "Liisa Salonen",
+      role: Role.STUDENT,
+      studyType: StudyType.DAYTIME,
+      passwordHash,
+    },
+    {
       email: "mikko.laine@metropolia.fi",
       name: "Mikko Laine",
       role: Role.TEACHER,
@@ -807,6 +814,138 @@ async function main() {
     });
 
     console.log("Seeded multi-internship student Eetu Mäkinen (H1 completed, H2 ready for report)");
+  }
+
+  // Seed Liisa Salonen: Harjoittelu 1 (15 op) completed, Harjoittelu 2 not started yet
+  const liisa = userMap.get("liisa.salonen@metropolia.fi");
+  if (liisa && mikko) {
+    await (prisma as any).guidanceEvaluation?.deleteMany({ where: { studentId: liisa.id } });
+    await prisma.report.deleteMany({
+      where: { internship: { studentId: liisa.id } },
+    });
+    await prisma.plan.deleteMany({ where: { studentId: liisa.id } });
+    await prisma.internship.deleteMany({ where: { studentId: liisa.id } });
+
+    const liisaH1 = await prisma.internship.create({
+      data: {
+        title: "Harjoittelu 1",
+        order: 1,
+        credits: 15,
+        requiredHours: 400,
+        loggedHours: 400,
+        company: "Vincit Oyj",
+        description: "Ensimmäinen 15 op harjoittelujakso suoritettu.",
+        startDate: new Date("2026-01-12T08:00:00Z"),
+        endDate: new Date("2026-04-30T16:00:00Z"),
+        status: InternshipStatus.COMPLETED,
+        stage: InternshipStage.COMPLETED,
+        creditsPutToOma: true,
+        creditsPutToOmaAt: new Date("2026-05-04T10:00:00Z"),
+        studentId: liisa.id,
+        teacherId: mikko.id,
+      },
+    });
+
+    await prisma.plan.create({
+      data: {
+        scope: "h1",
+        company: "Vincit Oyj",
+        companyAddress: "Mikkolankatu 1, 00640 Helsinki",
+        companyWebsite: "https://www.vincit.fi",
+        jobTitle: "Frontend Developer Trainee",
+        supervisorName: "Katri Koskinen",
+        supervisorTitle: "Engineering Manager",
+        supervisorPhone: "0401234567",
+        supervisorEmail: "katri.koskinen@vincit.fi",
+        supervisorContact: "katri.koskinen@vincit.fi",
+        startDate: new Date("2026-01-12T08:00:00Z"),
+        endDate: new Date("2026-04-30T16:00:00Z"),
+        workloadType: WorkloadType.FULL_TIME,
+        plannedHours: 400,
+        hoursPerWeek: 37.5,
+        isInternational: false,
+        isPaid: true,
+        jobDescription:
+          "Ensimmäinen 15 opintopisteen harjoittelujakso Vincit Oyj:llä web-kehitystiimissä.",
+        learningGoals: [
+          { id: "goal-1", text: "React- ja TypeScript-sovelluskehitys tuotantoympäristössä" },
+          { id: "goal-2", text: "Saavutettavien käyttöliittymien toteutus ja testaus" },
+          { id: "goal-3", text: "Tiimityöskentely ketterässä ohjelmistoprojektissa" },
+        ],
+        assessment: "Viikoittaiset ohjauskeskustelut työpaikkaohjaajan kanssa.",
+        status: PlanStatus.APPROVED,
+        submittedAt: new Date("2026-01-05T10:00:00Z"),
+        approvedAt: new Date("2026-01-08T12:00:00Z"),
+        teacherFeedback: "Approved by Mikko Laine: Suunnitelma hyväksytty.",
+        studentId: liisa.id,
+        internshipId: liisaH1.id,
+      },
+    });
+
+    await prisma.report.create({
+      data: {
+        title: "Harjoittelu 1 loppuraportti (400 h)",
+        generalSummary:
+          "Harjoittelu 1 Vincit Oyj:llä suoritettu onnistuneesti. 400 tunnin tavoite täyttyi ja kaikki oppimistavoitteet saavutettiin.",
+        goalReflections: [
+          {
+            goalId: "goal-1",
+            goalText: "React- ja TypeScript-sovelluskehitys tuotantoympäristössä",
+            reflection: "Kehitin tuotantokomponentteja päivittäin TypeScriptillä.",
+            status: "ACHIEVED",
+          },
+          {
+            goalId: "goal-2",
+            goalText: "Saavutettavien käyttöliittymien toteutus ja testaus",
+            reflection: "Tein WCAG-tarkistuksia ja yksikkötestejä.",
+            status: "ACHIEVED",
+          },
+          {
+            goalId: "goal-3",
+            goalText: "Tiimityöskentely ketterässä ohjelmistoprojektissa",
+            reflection: "Osallistuin sprintteihin ja koodikatselmointeihin.",
+            status: "ACHIEVED",
+          },
+        ],
+        attachments: [
+          { id: "att-1", name: "Tyotodistus_Vincit.pdf", size: "1.1 MB", status: "Uploaded" },
+        ],
+        realizedHours: 400,
+        status: ReportStatus.REVIEWED,
+        submittedAt: new Date("2026-05-01T10:00:00Z"),
+        approvedAt: new Date("2026-05-03T12:00:00Z"),
+        internshipId: liisaH1.id,
+        reviews: {
+          create: [
+            {
+              decision: ReviewDecision.APPROVED,
+              comment: "Hyväksytty! Ensimmäinen 15 op harjoittelu on suoritettu.",
+              teacherId: mikko.id,
+            },
+          ],
+        },
+      },
+    });
+
+    await (prisma as any).guidanceEvaluation.create({
+      data: {
+        internshipId: liisaH1.id,
+        studentId: liisa.id,
+        status: "SUBMITTED",
+        checklist: ["perehdytys", "tavoitteet", "palaute"],
+        ratings: {
+          tyopaikkaohjaus: 5,
+          tehtavat_vastaavuus: 5,
+          tyoyhteiso: 5,
+          oppilaitos_ohjaus: 4,
+          kokonaisarvio: 5,
+        },
+        feedback: "Erinomainen ensimmäinen harjoittelu!",
+        submittedAt: new Date("2026-05-04T09:00:00Z"),
+      },
+    });
+
+    console.log("Seeded student Liisa Salonen (H1 15 op completed, ready to start H2)");
   }
 
   console.log("Database seed completed successfully.");

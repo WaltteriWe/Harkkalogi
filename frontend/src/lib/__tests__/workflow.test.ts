@@ -193,5 +193,25 @@ describe("Workflow & Step-Gated Flow", () => {
       assert.equal(list[0].targetHours, 800);
       assert.equal(list[0].title, "Koko harjoittelu");
     });
+
+    it("resolves scope 'h2' for order 2 internship even before a plan exists, and gates second period on 15 op", () => {
+      const resolveScope = (bi: { order?: number; credits?: number; plan?: { scope?: string } }) =>
+        bi.plan?.scope === "h2" || bi.order === 2
+          ? "h2"
+          : bi.plan?.scope === "combined" || bi.credits === 30
+            ? "combined"
+            : "h1";
+
+      assert.equal(resolveScope({ order: 2, credits: 15 }), "h2");
+      assert.equal(resolveScope({ order: 1, credits: 15 }), "h1");
+      assert.equal(resolveScope({ order: 1, credits: 30 }), "combined");
+
+      const canStartSecond = (count: number, scope: string, credits: number) =>
+        count === 1 && scope !== "combined" && credits !== 30;
+
+      assert.equal(canStartSecond(1, "h1", 15), true);
+      assert.equal(canStartSecond(1, "combined", 30), false);
+      assert.equal(canStartSecond(2, "h1", 15), false);
+    });
   });
 });

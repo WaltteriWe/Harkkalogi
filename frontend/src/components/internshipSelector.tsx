@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useInternship } from "@/context/InternshipContext";
 
 export default function InternshipSelector() {
+  const router = useRouter();
+  const [isStartingSecond, setIsStartingSecond] = useState(false);
   const {
     internships,
     activeInternshipId,
@@ -12,6 +15,7 @@ export default function InternshipSelector() {
     targetHours,
     loggedHours,
     isPlanSubmitted,
+    startSecondInternship,
   } = useInternship();
 
   // If student hasn't submitted/confirmed their plan yet, do not display premature period switcher
@@ -45,6 +49,21 @@ export default function InternshipSelector() {
     );
   }
 
+  const canStartSecond = !isCombined && internships.length === 1;
+
+  const handleStartSecond = async () => {
+    if (isStartingSecond) return;
+    setIsStartingSecond(true);
+    try {
+      const ok = await startSecondInternship();
+      if (ok) {
+        router.push("/planning");
+      }
+    } finally {
+      setIsStartingSecond(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
@@ -56,7 +75,7 @@ export default function InternshipSelector() {
         role="tablist"
         aria-label="Harjoittelujaksot"
         className={`grid gap-2 sm:gap-3 ${
-          internships.length === 1 ? "grid-cols-1" : "grid-cols-2"
+          internships.length === 1 && !canStartSecond ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
         }`}
       >
         {internships.map((internship) => {
@@ -141,6 +160,27 @@ export default function InternshipSelector() {
             </button>
           );
         })}
+
+        {canStartSecond && (
+          <button
+            type="button"
+            onClick={handleStartSecond}
+            disabled={isStartingSecond}
+            className="flex flex-col text-left rounded-card border border-dashed border-border bg-surface hover:border-brand hover:bg-brand-soft/20 p-3 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-ink">
+                Harjoittelu 2
+              </span>
+              <span className="pill-brand text-[11px] py-0.5 px-1.5">
+                {isStartingSecond ? "Luodaan..." : "+ Aloita"}
+              </span>
+            </div>
+            <p className="meta mt-1 text-xs text-ink-muted line-clamp-1">
+              15 op · 400 h · Aloita toinen harjoittelujakso
+            </p>
+          </button>
+        )}
       </div>
     </div>
   );

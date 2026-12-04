@@ -155,4 +155,20 @@ describe("Internships Endpoints (/api/internships) [E2E HTTP Flow]", () => {
       assert.equal(res.status, 409);
     });
   });
+
+  describe("POST /api/internships", () => {
+    it("returns 403 when a teacher attempts to create a second internship", async () => {
+      const res = await server.request.post("/api/internships", {
+        headers: testUsers.mikko.authHeaders,
+      });
+      assert.equal(res.status, 403);
+    });
+
+    it("returns 409 when student already has a 30 op combined internship", async () => {
+      const res = await server.request.post("/api/internships", {
+        headers: testUsers.aino.authHeaders,
+      });
+      assert.equal(res.status, 409);
+    });
+  });
 });

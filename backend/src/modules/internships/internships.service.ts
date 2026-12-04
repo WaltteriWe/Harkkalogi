@@ -30,6 +30,63 @@ export class InternshipsService {
     }));
   }
 
+  async createSecondInternship(studentId: number) {
+    const existing = await prisma.internship.findMany({
+      where: { studentId },
+      include: { plan: true },
+      orderBy: { order: "asc" },
+    });
+
+    if (existing.length === 0) {
+      throw new AppError("Start Harjoittelu 1 before creating Harjoittelu 2", 409);
+    }
+
+    if (existing.some((i) => i.order >= 2) || existing.length >= 2) {
+      throw new AppError("Harjoittelu 2 already exists", 409);
+    }
+
+    const first = existing[0];
+    if (first.credits === 30 || first.plan?.scope === "combined") {
+      throw new AppError(
+        "Cannot start a second internship when using a combined 30 op period",
+        409
+      );
+    }
+
+    const created = await prisma.internship.create({
+      data: {
+        title: "Harjoittelu 2",
+        order: 2,
+        credits: 15,
+        requiredHours: 400,
+        loggedHours: 0,
+        stage: "PLAN_DRAFT",
+        status: "ONGOING",
+        company: "",
+        startDate: new Date(),
+        studentId,
+        teacherId: first.teacherId,
+      },
+      include: {
+        student: { select: { id: true, name: true, email: true, studyType: true } },
+        teacher: { select: { id: true, name: true, email: true } },
+        reports: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            reviews: { orderBy: { createdAt: "desc" } },
+          },
+        },
+        plan: true,
+        guidanceEvaluation: true,
+      },
+    });
+
+    return {
+      ...created,
+      workflow: computeInternshipWorkflow(created),
+    };
+  }
+
   async getInternshipById(id: number) {
     const internship = await prisma.internship.findUnique({
       where: { id },

@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useInternship } from "@/context/InternshipContext";
 import {
   usePlan,
   MIN_DESCRIPTION_WORDS,
@@ -21,6 +22,7 @@ import { CollapsiblePlanSection } from "@/components/collapsiblePlanSection";
 
 export default function PlanningPage() {
   const { user } = useAuth();
+  const { internships, activeInternship } = useInternship();
   const {
     plan,
     setScope,
@@ -411,10 +413,12 @@ export default function PlanningPage() {
 
               <button
                 type="button"
-                disabled={isReadOnly}
+                disabled={isReadOnly || internships.length > 1 || activeInternship?.order === 2}
                 onClick={() => setScope("combined")}
                 className={`flex flex-col text-left rounded-card border p-3 transition-all ${
-                  isReadOnly ? "opacity-75 cursor-default" : "cursor-pointer"
+                  isReadOnly || internships.length > 1 || activeInternship?.order === 2
+                    ? "opacity-50 cursor-not-allowed"
+                    : "cursor-pointer"
                 } ${
                   plan.scope === "combined"
                     ? "border-brand bg-brand-soft/40 ring-2 ring-brand-soft"

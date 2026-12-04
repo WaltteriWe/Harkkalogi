@@ -129,6 +129,7 @@ export interface InternshipContextType {
   setScope: (scope: "h1" | "h2" | "combined") => void;
   contacts: InternshipContact[];
   refreshInternships: () => Promise<void>;
+  startSecondInternship: () => Promise<boolean>;
 }
 
 const DEFAULT_INTERNSHIPS: InternshipItem[] = [
@@ -226,7 +227,11 @@ export function InternshipProvider({ children }: { children: ReactNode }) {
     if (backendInternships && backendInternships.length > 0) {
       return backendInternships.map((bi) => {
         const scope: "h1" | "h2" | "combined" =
-          bi.plan?.scope === "h2" ? "h2" : bi.plan?.scope === "combined" || bi.credits === 30 ? "combined" : "h1";
+          bi.plan?.scope === "h2" || bi.order === 2
+            ? "h2"
+            : bi.plan?.scope === "combined" || bi.credits === 30
+              ? "combined"
+              : "h1";
         const wf = bi.workflow || {};
         const biReports = Array.isArray(bi.reports) ? bi.reports : [];
         const latestReport = biReports[0] || null;
@@ -703,6 +708,18 @@ export function InternshipProvider({ children }: { children: ReactNode }) {
     }
   }, [isAuthenticated]);
 
+  const startSecondInternship = useCallback(async (): Promise<boolean> => {
+    if (!isAuthenticated) return false;
+    try {
+      await apiFetch("/internships", { method: "POST" });
+      await refreshInternships();
+      setActiveInternshipId("internship-2");
+      return true;
+    } catch {
+      return false;
+    }
+  }, [isAuthenticated, refreshInternships, setActiveInternshipId]);
+
   const setCreditsPutToOma = useCallback(
     async (internshipId: number, value: boolean) => {
       try {
@@ -740,6 +757,7 @@ export function InternshipProvider({ children }: { children: ReactNode }) {
       setScope,
       contacts,
       refreshInternships,
+      startSecondInternship,
     }),
     [
       internships,
@@ -760,6 +778,7 @@ export function InternshipProvider({ children }: { children: ReactNode }) {
       setScope,
       contacts,
       refreshInternships,
+      startSecondInternship,
     ]
   );
 
